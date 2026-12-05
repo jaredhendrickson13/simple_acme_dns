@@ -136,7 +136,7 @@ class ACMEClient:
         self.csr = crypto_util.make_csr(self.private_key, self.domains)
         return self.csr
 
-    def generate_private_key(self, key_type: str = "ec256") -> bytes:
+    def generate_private_key(self, key_type: str = "ec384") -> bytes:
         """
         Generates a new RSA or EC private key.
 
@@ -197,7 +197,7 @@ class ACMEClient:
             raise errors.InvalidKeyType(msg)
         return self.private_key
 
-    def generate_private_key_and_csr(self, key_type: str = "ec256") -> tuple:
+    def generate_private_key_and_csr(self, key_type: str = "ec384") -> tuple:
         """
         Generates a new private key and CSR.
 
