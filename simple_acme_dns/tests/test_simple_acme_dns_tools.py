@@ -46,11 +46,17 @@ class TestSimpleAcmeTools(unittest.TestCase):
         # Variables
         good_rsa_private_key = b"-----BEGIN PRIVATE KEY-----MPJQRfevIpoy3hsvKMzvZ..."
         good_ec_private_key = b"-----BEGIN EC PRIVATE KEY-----MPJQRfevIpoy3hsvKMzvZ..."
+        good_mldsa_private_key = b"-----BEGIN PRIVATE KEY-----MPJQRfevIpoy3hsvKMzvZ..."
         bad_private_key = b"-----BEGIN CERTIFICATE REQUEST-----MPJQRfevIpoy3hsvKMzvZ..."
+        bad_mldsa_private_key = (
+            b"-----BEGIN CERTIFICATE REQUEST-----MPJQRfevIpoy3hsvKMzvZ..."
+        )
 
         # Ensure the good keys return true and the bad key returns false
         self.assertTrue(is_private_key(good_rsa_private_key, key_type="rsa2048"))
         self.assertTrue(is_private_key(good_ec_private_key, key_type="ec384"))
+        self.assertTrue(is_private_key(good_ec_private_key, key_type="ec256"))
+        self.assertTrue(is_private_key(good_mldsa_private_key, key_type="mldsa65"))
         self.assertFalse(is_private_key(bad_private_key, key_type="rsa2048"))
         self.assertFalse(is_private_key(bad_private_key, key_type="ec384"))
 
