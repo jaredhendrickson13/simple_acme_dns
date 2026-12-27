@@ -59,6 +59,7 @@ class TestSimpleAcmeTools(unittest.TestCase):
         self.assertTrue(is_private_key(good_mldsa_private_key, key_type="mldsa65"))
         self.assertFalse(is_private_key(bad_private_key, key_type="rsa2048"))
         self.assertFalse(is_private_key(bad_private_key, key_type="ec384"))
+        self.assertFalse(is_private_key(bad_mldsa_private_key, key_type="mldsa65"))
 
     def test_is_json(self):
         """Tests the is_json testing tools function."""
