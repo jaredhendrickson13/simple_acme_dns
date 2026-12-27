@@ -27,7 +27,6 @@ import josepy as jose
 import validators
 from acme import challenges
 from acme import client
-from acme import crypto_util
 from acme import messages
 from cryptography import x509
 from cryptography.hazmat.backends import default_backend
@@ -41,6 +40,8 @@ from cryptography.hazmat.primitives.serialization import (
 
 from . import errors
 from . import tools
+
+# pylint: disable=too-many-lines
 
 # Constants and Variables
 __pdoc__ = {"tests": False}  # Excludes 'tests' submodule from documentation
