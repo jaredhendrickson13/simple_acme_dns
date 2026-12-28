@@ -214,6 +214,14 @@ class ACMEClient:
                 format=PrivateFormat.TraditionalOpenSSL,
                 encryption_algorithm=NoEncryption(),
             )
+        # Generate an MLDSA44 private key
+        elif key_type == "mldsa44":
+            key = mldsa.MLDSA44PrivateKey.generate()
+            self.private_key = key.private_bytes(
+                encoding=Encoding.PEM,
+                format=PrivateFormat.PKCS8,
+                encryption_algorithm=NoEncryption(),
+            )
         # Generate an MLDSA65 private key
         elif key_type == "mldsa65":
             key = mldsa.MLDSA65PrivateKey.generate()
@@ -232,7 +240,7 @@ class ACMEClient:
             )
         # Otherwise, the requested key type is not supported. Throw an error
         else:
-            options = ["ec256", "ec384", "rsa2048", "rsa4096", "mldsa65", "mldsa87"]
+            options = ["ec256", "ec384", "rsa2048", "rsa4096", "mldsa44", "mldsa65", "mldsa87"]
             msg = f"Invalid private key type '{key_type}'. Options {options}"
             raise errors.InvalidKeyType(msg)
         return self.private_key
@@ -242,7 +250,8 @@ class ACMEClient:
         Generates a new private key and CSR.
 
         Args:
-            key_type (str): The requested `private_key` type. Options are: [`ec256`, `ec384`, `rsa2048`, `rsa4096`]
+            key_type (str): The requested `private_key` type. Options are: [`ec256`, `ec384`, `rsa2048`, `rsa4096`,
+                `mldsa44`, `mldsa65`, `mldsa86`]
 
         Returns:
             tuple: A tuple with the first value containing the private key, the second value contains the CSR. This
