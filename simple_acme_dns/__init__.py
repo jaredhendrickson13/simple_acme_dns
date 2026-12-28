@@ -48,6 +48,7 @@ __pdoc__ = {"tests": False}  # Excludes 'tests' submodule from documentation
 __version__ = tools.get_package_version("simple_acme_dns")
 DNS_LABEL = "_acme-challenge"
 DEFAULT_USER_AGENT = f"simple_acme_dns/{__version__}"
+PRIVATE_KEY_OPTIONS = ["ec256", "ec384", "rsa2048", "rsa4096", "mldsa44", "mldsa65", "mldsa87"]
 
 
 class ACMEClient:
@@ -240,8 +241,7 @@ class ACMEClient:
             )
         # Otherwise, the requested key type is not supported. Throw an error
         else:
-            options = ["ec256", "ec384", "rsa2048", "rsa4096", "mldsa44", "mldsa65", "mldsa87"]
-            msg = f"Invalid private key type '{key_type}'. Options {options}"
+            msg = f"Invalid private key type '{key_type}'. Options {PRIVATE_KEY_OPTIONS}"
             raise errors.InvalidKeyType(msg)
         return self.private_key
 
