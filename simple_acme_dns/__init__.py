@@ -21,17 +21,17 @@ import datetime
 import json
 import pathlib
 import time
-from typing import Union
+from typing import Union, cast
 
 import josepy as jose
 import validators
 from acme import challenges
 from acme import client
-from acme import crypto_util
 from acme import messages
 from cryptography import x509
 from cryptography.hazmat.backends import default_backend
-from cryptography.hazmat.primitives.asymmetric import rsa, ec
+from cryptography.hazmat.primitives import serialization, hashes
+from cryptography.hazmat.primitives.asymmetric import rsa, ec, mldsa, types
 from cryptography.hazmat.primitives.serialization import (
     Encoding,
     PrivateFormat,
@@ -41,11 +41,22 @@ from cryptography.hazmat.primitives.serialization import (
 from . import errors
 from . import tools
 
+# pylint: disable=too-many-lines
+
 # Constants and Variables
 __pdoc__ = {"tests": False}  # Excludes 'tests' submodule from documentation
 __version__ = tools.get_package_version("simple_acme_dns")
 DNS_LABEL = "_acme-challenge"
 DEFAULT_USER_AGENT = f"simple_acme_dns/{__version__}"
+PRIVATE_KEY_OPTIONS = [
+    "ec256",
+    "ec384",
+    "rsa2048",
+    "rsa4096",
+    "mldsa44",
+    "mldsa65",
+    "mldsa87",
+]
 
 
 class ACMEClient:
@@ -121,7 +132,7 @@ class ACMEClient:
         if generate_csr:
             self.generate_private_key_and_csr()
 
-    def generate_csr(self) -> bytes:
+    def generate_csr(self, key_type: str) -> bytes:
         """
         Generates a new CSR using the object's `domains` and `private_key` attributes.
 
@@ -133,7 +144,29 @@ class ACMEClient:
             >>> client.generate_csr()
             b'-----BEGIN CERTIFICATE REQUEST-----\\nMIHxMIGZAgECMAAwWTATBgckjkn...'
         """
-        self.csr = crypto_util.make_csr(self.private_key, self.domains)
+        private_key = serialization.load_pem_private_key(
+            self.private_key, password=None
+        )
+
+        # despite the fact that we literally just verified private_key's type, there's a mypy bug that
+        # seemingly breaks type checks after a `not isinstance(x, T)` check when using `get_args`.
+        # so we manually cast the type to what we already know it is
+        # https://github.com/python/mypy/issues/15106
+        issuer_key = cast(types.CertificateIssuerPrivateKeyTypes, private_key)
+
+        builder = (
+            x509.CertificateSigningRequestBuilder()
+            .subject_name(x509.Name([]))
+            .add_extension(
+                x509.SubjectAlternativeName([x509.DNSName(d) for d in self.domains]),
+                critical=False,
+            )
+        )
+
+        csr = builder.sign(
+            issuer_key, None if key_type.startswith("mldsa") else hashes.SHA256()
+        )
+        self.csr = csr.public_bytes(Encoding.PEM)
         return self.csr
 
     def generate_private_key(self, key_type: str = "ec384") -> bytes:
@@ -190,10 +223,35 @@ class ACMEClient:
                 format=PrivateFormat.TraditionalOpenSSL,
                 encryption_algorithm=NoEncryption(),
             )
+        # Generate an MLDSA44 private key
+        elif key_type == "mldsa44":
+            key = mldsa.MLDSA44PrivateKey.generate()
+            self.private_key = key.private_bytes(
+                encoding=Encoding.PEM,
+                format=PrivateFormat.PKCS8,
+                encryption_algorithm=NoEncryption(),
+            )
+        # Generate an MLDSA65 private key
+        elif key_type == "mldsa65":
+            key = mldsa.MLDSA65PrivateKey.generate()
+            self.private_key = key.private_bytes(
+                encoding=Encoding.PEM,
+                format=PrivateFormat.PKCS8,
+                encryption_algorithm=NoEncryption(),
+            )
+        # Generate an MLDSA87 private key
+        elif key_type == "mldsa87":
+            key = mldsa.MLDSA87PrivateKey.generate()
+            self.private_key = key.private_bytes(
+                encoding=Encoding.PEM,
+                format=PrivateFormat.PKCS8,
+                encryption_algorithm=NoEncryption(),
+            )
         # Otherwise, the requested key type is not supported. Throw an error
         else:
-            options = ["ec256", "ec384", "rsa2048", "rsa4096"]
-            msg = f"Invalid private key type '{key_type}'. Options {options}"
+            msg = (
+                f"Invalid private key type '{key_type}'. Options {PRIVATE_KEY_OPTIONS}"
+            )
             raise errors.InvalidKeyType(msg)
         return self.private_key
 
@@ -202,7 +260,8 @@ class ACMEClient:
         Generates a new private key and CSR.
 
         Args:
-            key_type (str): The requested `private_key` type. Options are: [`ec256`, `ec384`, `rsa2048`, `rsa4096`]
+            key_type (str): The requested `private_key` type. Options are: [`ec256`, `ec384`, `rsa2048`, `rsa4096`,
+                `mldsa44`, `mldsa65`, `mldsa86`]
 
         Returns:
             tuple: A tuple with the first value containing the private key, the second value contains the CSR. This
@@ -213,7 +272,7 @@ class ACMEClient:
             (b'-----BEGIN PRIVATE KEY-----\\nMIIEvAIBA...', b'-----BEGIN CERTIFICATE REQUEST-----\\nMIHxM...')
         """
         self.generate_private_key(key_type=key_type)
-        self.generate_csr()
+        self.generate_csr(key_type)
         return self.private_key, self.csr
 
     def request_verification_tokens(self) -> dict:

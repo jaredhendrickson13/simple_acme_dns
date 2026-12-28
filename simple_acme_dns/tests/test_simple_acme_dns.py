@@ -74,18 +74,15 @@ class TestSimpleAcmeDns(unittest.TestCase):
 
     def test_generate_keys_and_csr(self):
         """Test to ensure both keys and CSRs are generated correctly."""
-        # Variables
-        key_type_options = ["ec256", "ec384", "rsa2048", "rsa4096"]
-
         # Ensure each key option is accepted and generates the correct key format
-        for key_type in key_type_options:
+        for key_type in simple_acme_dns.PRIVATE_KEY_OPTIONS:
             self.assertIsInstance(
                 self.client.generate_private_key(key_type=key_type), bytes
             )
             self.assertTrue(is_private_key(self.client.private_key, key_type))
 
-        # Ensure the CSR is generated correctly
-        self.assertTrue(is_csr(self.client.generate_csr()))
+            # Ensure the CSR is generated correctly
+            self.assertTrue(is_csr(self.client.generate_csr(key_type)))
 
     def test_account_enrollment(self):
         """Test to ensure ACME accounts are successfully registered."""

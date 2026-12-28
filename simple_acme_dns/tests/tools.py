@@ -47,6 +47,12 @@ def is_private_key(private_key: bytes, key_type: str) -> bool:
     ):
         return True
 
+    # Check for MLDSA keys
+    if key_type.startswith("mldsa") and private_key.startswith(
+        b"-----BEGIN PRIVATE KEY-----"
+    ):
+        return True
+
     return False
 
 
