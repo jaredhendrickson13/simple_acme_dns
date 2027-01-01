@@ -1,6 +1,6 @@
-google-cloud-dns~=0.37.2
-pylint~=4.1.4
-coverage~=7.16.2
+google-cloud-dns~=0.37.4
+pylint~=4.2.1
+coverage~=7.18.1
 pdoc3~=0.11.6
 setuptools~=84.2.1
 black~=26.12.0
